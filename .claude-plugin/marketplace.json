@@ -1,0 +1,11 @@
+{
+  "name": "yara",
+  "owner": { "name": "qasim9641" },
+  "plugins": [
+    {
+      "name": "yara",
+      "source": "./",
+      "description": "Personal AI chief of staff: orchestrator + specialist agents, private context stays local."
+    }
+  ]
+}

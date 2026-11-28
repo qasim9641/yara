@@ -1,0 +1,3 @@
+# One term per line. Anything here must never appear in public repos, commits or posts.
+# Lines starting with # are ignored. Matching ignores case.
+# Examples: real client names, personal email, internal hostnames, a home address.

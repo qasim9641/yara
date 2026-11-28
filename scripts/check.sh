@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Repo checks: manifests parse, every agent/skill has required frontmatter, scripts parse, no private terms.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+fail=0
+for j in .claude-plugin/*.json; do
+  python3 -m json.tool "$j" >/dev/null && echo "ok   $j" || { echo "FAIL $j"; fail=1; }
+done
+for f in agents/*.md skills/*/SKILL.md; do
+  head -1 "$f" | grep -q '^---$' || { echo "FAIL $f: no frontmatter"; fail=1; continue; }
+  fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$f")
+  for key in name description; do
+    echo "$fm" | grep -q "^$key:" || { echo "FAIL $f: missing $key"; fail=1; }
+  done
+  echo "ok   $f"
+done
+# Every agent named in the orchestrator's team table must exist.
+for a in $(grep -o '`yara:[a-z-]*`' agents/yara.md | tr -d '`' | sed 's/yara://' | sort -u); do
+  [ -f "agents/$a.md" ] && echo "ok   route yara:$a" || { echo "FAIL route yara:$a has no agents/$a.md"; fail=1; }
+done
+for s in scripts/*.sh; do bash -n "$s" && echo "ok   $s" || { echo "FAIL $s"; fail=1; }; done
+# No absolute home paths in tracked content.
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  if git ls-files | grep -v '^scripts/check.sh$' | xargs grep -n '/Users/\|/home/' 2>/dev/null; then echo "FAIL absolute home path"; fail=1; fi
+  bash scripts/privacy-check.sh --all || fail=1
+fi
+[ $fail -eq 0 ] && echo "ALL CHECKS PASSED" || { echo "CHECKS FAILED"; exit 1; }

@@ -1,0 +1,9 @@
+# Private context must never be committed. It lives in ~/.yara (or $YARA_HOME) by default;
+# these patterns catch anyone who points YARA_HOME inside the repo by mistake.
+.yara/
+context/
+*.private.md
+private-terms.txt
+.env*
+.DS_Store
+.claude/settings.local.json
