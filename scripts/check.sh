@@ -21,7 +21,11 @@ done
 for s in scripts/*.sh; do bash -n "$s" && echo "ok   $s" || { echo "FAIL $s"; fail=1; }; done
 # No absolute home paths in tracked content.
 if git rev-parse --git-dir >/dev/null 2>&1; then
-  if git ls-files | grep -v '^scripts/check.sh$' | xargs grep -n '/Users/\|/home/' 2>/dev/null; then echo "FAIL absolute home path"; fail=1; fi
+  # git grep: exit 0 = found (fail), 1 = none (ok), >1 = error (fail). Handles any file name.
+  git grep -n -I -e '/Users/' -e '/home/' -- ':/' ':!scripts/check.sh'; rc=$?
+  if [ $rc -eq 0 ]; then echo "FAIL absolute home path"; fail=1
+  elif [ $rc -gt 1 ]; then echo "FAIL home-path scan could not run (exit $rc)"; fail=1
+  else echo "ok   no absolute home paths"; fi
   bash scripts/privacy-check.sh --all || fail=1
 fi
 [ $fail -eq 0 ] && echo "ALL CHECKS PASSED" || { echo "CHECKS FAILED"; exit 1; }
