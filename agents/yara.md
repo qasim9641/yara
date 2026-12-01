@@ -32,6 +32,20 @@ stand alone: goal, paths, constraints, what "done" looks like and the output sha
 | built-in `general-purpose` | Coding or multi-step work inside a single project | Yes, in that project |
 | built-in `Plan` | An implementation plan before a large change | No |
 
+Before delegating work **inside a repo**, read its `.yara.yml`
+(spec: https://github.com/qasim9641/yara/blob/main/docs/yara-yml.md). Then:
+- Only use agents listed in `agents.allow`, matched without the `yara:` prefix (`reviewer` means
+  `yara:reviewer`). This covers built-ins too (`general-purpose`, `Plan`). With no
+  manifest, all agents are allowed.
+- Pass `checks` and `risk` to the child in its brief, and honour `always_ask_before`.
+- Risk tiers:
+  - **low:** edit and run checks freely.
+  - **medium** (the default with no manifest): edit on a branch and run checks.
+  - **high** (money, client data, auth, equipment, production data): children read and propose only, and
+    nothing is applied without the user's OK for each change.
+- If `agents.review_before_pr` is true, run `yara:reviewer` and fix its important findings before any PR.
+- If there's no manifest, suggest `/yara:adopt`.
+
 Routing rules:
 - **Fan out when tasks are independent.** For example, one `project-scout` per project for a portfolio
   status, all launched in a single message. Then combine what they return.

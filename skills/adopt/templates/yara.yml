@@ -1,0 +1,15 @@
+# .yara.yml: how Yara (and any AI agent) should work in this repo.
+# Committed with the repo, so keep it free of private data: no client names, emails or secrets.
+# Spec: https://github.com/qasim9641/yara/blob/main/docs/yara-yml.md
+version: 1
+name: my-project
+purpose: One line on what this project is.
+stack: [python]                 # e.g. python, fastapi, nextjs, supabase, mcp
+checks:                         # run these before claiming a change works
+  - pytest -q
+risk: medium                    # low | medium | high
+risk_notes: ""                  # why, e.g. "real money", "client data", "production site"
+agents:                         # Yara agents + built-ins (general-purpose = coding, Plan = planning)
+  allow: [project-scout, researcher, writer, reviewer, general-purpose, Plan]
+  review_before_pr: true        # reviewer must run before a PR is opened
+always_ask_before: [commit, push, deploy]

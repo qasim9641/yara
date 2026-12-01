@@ -4,7 +4,7 @@ Open-source, platform-neutral personal AI chief of staff. Claude Code is the fir
 Personal data lives in `${YARA_HOME:-~/.yara}`, never in this repo. Architecture: `docs/architecture.md`.
 
 ## Layout
-`.claude-plugin/` manifest + marketplace · `agents/` subagents · `skills/<name>/SKILL.md` · `scripts/` privacy guard
+`.claude-plugin/` manifest + marketplace · `agents/` subagents · `skills/<name>/SKILL.md` · `docs/yara-yml.md` per-repo contract · `scripts/` privacy guard
 
 ## Check
 `bash scripts/check.sh` (validates manifests, frontmatter and shell syntax, and runs the privacy check on tracked files)
