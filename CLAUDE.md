@@ -7,7 +7,7 @@ Personal data lives in `${YARA_HOME:-~/.yara}`, never in this repo. Architecture
 `.claude-plugin/` manifest + marketplace · `agents/` subagents · `skills/<name>/SKILL.md` · `docs/yara-yml.md` per-repo contract · `scripts/` privacy guard
 
 ## Check
-`bash scripts/check.sh` (validates manifests, frontmatter and shell syntax, and runs the privacy check on tracked files)
+CI runs the same on every PR (`.github/workflows/check.yml`, required on `main`). `bash scripts/check.sh` (validates manifests, frontmatter and shell syntax, and runs the privacy check on tracked files)
 Try locally: `claude --plugin-dir . --agent yara:yara`
 
 ## Conventions
