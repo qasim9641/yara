@@ -1,6 +1,6 @@
 {
   "name": "yara",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Open-source personal AI chief of staff: one master agent delegates to specialist agents, with your private context kept in local files you own. Claude Code adapter.",
   "author": {
     "name": "qasim9641"

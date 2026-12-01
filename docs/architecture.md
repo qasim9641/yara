@@ -28,6 +28,11 @@ as an advisor, but it can't delegate.
 | Main-thread agent | `claude --agent` | Custom orchestrator persona |
 | Git hooks | `scripts/` | Deterministic guardrails beat instructions |
 
+## Per-repo contract
+Each repo carries `AGENTS.md` (rules every platform reads), a `CLAUDE.md` that imports it, and a
+`.yara.yml` (stack, checks, risk, allowed agents). Yara reads the manifest before delegating. Run
+`/yara:adopt` to add the files. See [yara-yml.md](yara-yml.md).
+
 ## Delegation contract
 Each child starts with an empty context. Yara's brief to a child must include the goal, absolute paths,
 constraints, the definition of done and the output shape. Children return evidence (command output,

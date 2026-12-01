@@ -59,6 +59,7 @@ To try it from a local clone, run `claude --plugin-dir ./yara --agent yara:yara`
 | Skill | `/yara:brief` | Portfolio status plus your top 3 next actions |
 | Skill | `/yara:remember` | Save a decision, priority, preference or idea |
 | Skill | `/yara:ai-update` | Catch up on AI news plus one experiment to try this week |
+| Skill | `/yara:adopt` | Connect a repo: `AGENTS.md` + `CLAUDE.md` bridge + `.yara.yml` ([spec](docs/yara-yml.md)) |
 | Skill | `/yara:new-project` | Idea → research → one-page brief → set up repo |
 
 ## Your private context
