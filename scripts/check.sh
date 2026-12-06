@@ -19,6 +19,11 @@ for a in $(grep -o '`yara:[a-z-]*`' agents/yara.md | tr -d '`' | sed 's/yara://'
   [ -f "agents/$a.md" ] && echo "ok   route yara:$a" || { echo "FAIL route yara:$a has no agents/$a.md"; fail=1; }
 done
 for s in scripts/*.sh; do bash -n "$s" && echo "ok   $s" || { echo "FAIL $s"; fail=1; }; done
+for p in scripts/*.py tests/*.py; do python3 -m py_compile "$p" && echo "ok   $p" || { echo "FAIL $p"; fail=1; }; done
+python3 -m json.tool hooks/hooks.json >/dev/null && echo "ok   hooks/hooks.json" || { echo "FAIL hooks/hooks.json"; fail=1; }
+# Activity log + Console: privacy allowlist, opt-in, tokens, localhost-only server.
+t_out=$(python3 -m unittest discover -s tests -q 2>&1)
+echo "$t_out" | grep -q "^Ran [1-9]" && echo "$t_out" | tail -1 | grep -q "^OK" && echo "ok   tests" || { echo "FAIL tests (run: python3 -m unittest discover -s tests -v)"; fail=1; }
 # No absolute home paths in tracked content.
 if git rev-parse --git-dir >/dev/null 2>&1; then
   # git grep: exit 0 = found (fail), 1 = none (ok), >1 = error (fail). Handles any file name.

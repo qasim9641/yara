@@ -61,6 +61,8 @@ To try it from a local clone, run `claude --plugin-dir ./yara --agent yara:yara`
 | Skill | `/yara:ai-update` | Catch up on AI news plus one experiment to try this week |
 | Skill | `/yara:adopt` | Connect a repo: `AGENTS.md` + `CLAUDE.md` bridge + `.yara.yml` ([spec](docs/yara-yml.md)) |
 | Skill | `/yara:new-project` | Idea → research → one-page brief → set up repo |
+| Skill | `/yara:console` | Local dashboard: tokens per agent and model, tool calls, projects (opt-in activity log) |
+| Hook | `hooks/hooks.json` | Opt-in activity log: metadata only, local, kept 30 days ([how it works](docs/architecture.md#activity-log-and-console)) |
 
 ## Your private context
 
@@ -73,7 +75,8 @@ To try it from a local clone, run `claude --plugin-dir ./yara --agent yara:yara`
 ├── learning.md         ai-radar's log
 ├── voice.md            your writing style (for the writer)
 ├── ideas.md
-└── private-terms.txt   words that must never appear in public work
+├── private-terms.txt   words that must never appear in public work
+└── events/            opt-in activity log (metadata only, 30 days); see /yara:console
 ```
 
 It's plain Markdown, so you can read and edit it yourself. Back it up however you like (a private repo,

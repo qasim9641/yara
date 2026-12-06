@@ -1,0 +1,65 @@
+{
+  "description": "Yara activity log: metadata only (tool and agent names, durations, token counts). Opt-in: does nothing unless $YARA_HOME/events/ exists. Never logs prompts, tool inputs or outputs.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${YARA_HOME:-$HOME/.yara}/events\"; [ -d \"$d\" ] && python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/yara_log.py\" || true",
+            "async": true,
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${YARA_HOME:-$HOME/.yara}/events\"; [ -d \"$d\" ] && python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/yara_log.py\" || true",
+            "async": true,
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${YARA_HOME:-$HOME/.yara}/events\"; [ -d \"$d\" ] && python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/yara_log.py\" || true",
+            "async": true,
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${YARA_HOME:-$HOME/.yara}/events\"; [ -d \"$d\" ] && python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/yara_log.py\" || true",
+            "async": true,
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${YARA_HOME:-$HOME/.yara}/events\"; [ -d \"$d\" ] && python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/yara_log.py\" || true",
+            "async": true,
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yara Console</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e4e3de;
+    --accent: #3b5bdb; --accent-soft: #dbe4ff; --warn: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141413; --card: #1e1e1c; --text: #ecebe6; --muted: #9a9993; --line: #2e2e2b;
+            --accent: #7c96f2; --accent-soft: #263257; --warn: #f0a050; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .range button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text);
+                  padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+  .range button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .notice { margin-top: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--warn); color: var(--warn); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+  .kpi, .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .kpi .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi .l { color: var(--muted); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .card { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.n, th.n { text-align: right; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-top: 8px; }
+  .bar { flex: 1; min-width: 4px; background: var(--accent); border-radius: 3px 3px 0 0; position: relative; }
+  .bar:hover { opacity: .8; }
+  .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 4px; }
+  .empty { color: var(--muted); padding: 8px 0; }
+  .wide { grid-column: 1 / -1; }
+  footer { margin-top: 24px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Yara Console</h1>
+      <div class="sub">Local only · metadata only (no prompts, inputs or outputs) · kept 30 days</div>
+    </div>
+    <div class="range" role="group" aria-label="Time range">
+      <button data-days="1">Today</button>
+      <button data-days="7" aria-pressed="true">7 days</button>
+      <button data-days="30">30 days</button>
+    </div>
+  </header>
+
+  <div id="off" class="notice" hidden>
+    Logging is off. Run <code>/yara:console</code> in Claude Code and agree to opt in, or run
+    <code>python3 scripts/console.py --enable</code>.
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <div class="card wide">
+      <h2>Tokens per day</h2>
+      <div id="daily"></div>
+    </div>
+    <div class="card"><h2>Agents</h2><div id="agents"></div></div>
+    <div class="card"><h2>Models</h2><div id="models"></div></div>
+    <div class="card"><h2>Projects</h2><div id="projects"></div></div>
+    <div class="card"><h2>Tools</h2><div id="tools"></div></div>
+    <div class="card wide"><h2>Recent events</h2><div id="recent"></div></div>
+  </section>
+
+  <footer>
+    Tokens = input + output + cache writes (cache reads shown separately; they cost far less).
+    Main-session tokens are counted at the end of each turn, subagent tokens when the subagent finishes.
+  </footer>
+</main>
+
+<script>
+  const fmt = n => n == null ? "–" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
+  const ms = n => n == null ? "–" : n >= 60000 ? (n / 60000).toFixed(1) + "m" : n >= 1000 ? (n / 1000).toFixed(1) + "s" : n + "ms";
+
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text != null) e.textContent = text;   // textContent only: logged values never render as HTML
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  function table(target, rows, cols) {
+    const box = document.getElementById(target);
+    box.replaceChildren();
+    if (!rows.length) { box.append(el("div", "Nothing logged in this range.", "empty")); return; }
+    const t = el("table"), head = el("tr");
+    cols.forEach(c => head.append(el("th", c.label, c.num ? "n" : "")));
+    t.append(head);
+    rows.forEach(r => {
+      const tr = el("tr");
+      cols.forEach(c => tr.append(el("td", c.fmt ? c.fmt(r[c.key], r) : (r[c.key] ?? "–"), c.num ? "n" : "")));
+      t.append(tr);
+    });
+    box.append(t);
+  }
+
+  function bars(days) {
+    const box = document.getElementById("daily");
+    box.replaceChildren();
+    if (!days.length) { box.append(el("div", "Nothing logged in this range.", "empty")); return; }
+    const max = Math.max(1, ...days.map(d => d.tokens));
+    const wrap = el("div", null, "bars");
+    days.forEach(d => {
+      const b = el("div", null, "bar");
+      b.style.height = Math.max(2, Math.round(100 * d.tokens / max)) + "%";
+      b.title = `${d.day}: ${fmt(d.tokens)} tokens, ${d.sessions} sessions, ${d.tool_calls} tool calls`;
+      wrap.append(b);
+    });
+    const axis = el("div", null, "axis");
+    axis.append(el("span", days[0].day), el("span", days[days.length - 1].day));
+    box.append(wrap, axis);
+  }
+
+  async function load(days) {
+    document.querySelectorAll(".range button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.days == days)));
+    const res = await fetch(`/api/summary?days=${days}`);
+    const s = await res.json();
+    document.getElementById("off").hidden = s.enabled;
+
+    const k = document.getElementById("kpis");
+    k.replaceChildren();
+    [["Sessions", fmt(s.totals.sessions)], ["Tokens", fmt(s.totals.tokens)], ["Cache reads", fmt(s.totals.cache_reads)],
+     ["Agent runs", fmt(s.totals.agent_runs)], ["Tool calls", fmt(s.totals.tool_calls)]].forEach(([l, v]) => {
+      const c = el("div", null, "kpi"); c.append(el("div", v, "v"), el("div", l, "l")); k.append(c);
+    });
+
+    bars(s.daily);
+    table("agents", s.agents, [{ key: "agent", label: "Agent" }, { key: "runs", label: "Runs", num: 1 },
+      { key: "tokens", label: "Tokens", num: 1, fmt: fmt }, { key: "cache_reads", label: "Cache reads", num: 1, fmt: fmt }]);
+    table("models", s.models, [{ key: "model", label: "Model" }, { key: "tokens", label: "Tokens", num: 1, fmt: fmt },
+      { key: "output", label: "Output", num: 1, fmt: fmt }, { key: "cache_reads", label: "Cache reads", num: 1, fmt: fmt }]);
+    table("projects", s.projects, [{ key: "project", label: "Project" }, { key: "sessions", label: "Sessions", num: 1 },
+      { key: "tool_calls", label: "Tool calls", num: 1 }, { key: "tokens", label: "Tokens", num: 1, fmt: fmt }]);
+    table("tools", s.tools, [{ key: "tool", label: "Tool" }, { key: "calls", label: "Calls", num: 1 },
+      { key: "avg_ms", label: "Avg time", num: 1, fmt: ms }]);
+    table("recent", s.recent, [
+      { key: "ts", label: "Time (local)", fmt: v => new Date(v).toLocaleString() },
+      { key: "event", label: "Event" }, { key: "project", label: "Project" },
+      { key: "agent", label: "Agent", fmt: (v, r) => r.subagent ? `→ ${r.subagent}` : (v ?? "–") },
+      { key: "tool", label: "Tool", fmt: (v, r) => v ?? r.reason ?? r.source ?? "–" },
+      { key: "duration_ms", label: "Time", num: 1, fmt: ms },
+      { key: "tokens", label: "Tokens", num: 1, fmt: fmt }]);
+  }
+
+  document.querySelectorAll(".range button").forEach(b => b.addEventListener("click", () => load(b.dataset.days)));
+  load(7);
+</script>
+</body>
+</html>

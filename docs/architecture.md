@@ -43,6 +43,26 @@ file:line, URLs). Yara verifies the evidence before reporting.
 2. Add a row to the team table in `agents/yara.md` so the orchestrator knows to route to it.
 3. If it needs personal data, read it from `$YARA_HOME`. Never embed it in the file.
 
+## Activity log and Console
+An opt-in record of what your agents did, and a local page to read it.
+
+- **Opt-in.** `hooks/hooks.json` runs on `SessionStart`, `PostToolUse`, `SubagentStop`, `Stop` and
+  `SessionEnd`. A shell check runs first and exits at once unless `$YARA_HOME/events/` exists, so nothing is
+  logged (and Python never starts) until you say yes in `/yara:console`. Delete that folder to stop.
+- **Metadata only.** `scripts/yara_log.py` builds each record from an allowlist: event, time, session id,
+  project *folder name*, agent name, tool name, duration, MCP server, model, and token counts. It never runs
+  on `UserPromptSubmit` and never writes prompts, tool inputs or outputs, message text or file paths.
+  `tests/test_event_log.py` feeds it secrets in every content field and checks none reach disk.
+- **Tokens.** No hook reports tokens directly, so the logger reads only the numeric `message.usage` fields
+  from the session transcript (at the end of each turn, resuming where it stopped) and from each subagent's
+  transcript (when it finishes). Repeated lines for one message are counted once.
+- **Never blocks.** Every hook is `async` and the logger always exits 0.
+- **Retention.** Daily files `events/YYYY-MM-DD.jsonl`; files older than 30 days are deleted at session
+  start and when the Console starts.
+- **Console.** `scripts/console.py` serves `console/index.html` on `127.0.0.1:4747` with the standard
+  library only. It answers GET only, rejects any Host header other than localhost (DNS-rebinding guard) and
+  loads nothing from the internet.
+
 ## Roadmap ideas
 - MCP connectors (calendar, email) for the brief, read-only first
 - Scheduled weekly brief and AI update via cloud scheduled tasks
